@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import subprocess
+import sys
 from types import SimpleNamespace
 from typing import Self
 
@@ -7,6 +9,18 @@ import pytest
 
 from stagehand import browserbase_services
 from stagehand.client_models import _BrowserbaseFetchOptions, _BrowserbaseSearchOptions
+
+
+def test_local_browser_import_skips_browserbase_sdk() -> None:
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import sys; from stagehand import Stagehand, local_browser; "
+            "assert 'browserbase' not in sys.modules",
+        ],
+        check=True,
+    )
 
 
 class FakeAsyncBrowserbase:
@@ -61,7 +75,7 @@ async def test_browserbase_services_proxy_official_sdk(
     FakeAsyncBrowserbase.configurations.clear()
     FakeAsyncBrowserbase.search_calls.clear()
     FakeAsyncBrowserbase.fetch_calls.clear()
-    monkeypatch.setattr(browserbase_services, "AsyncBrowserbase", FakeAsyncBrowserbase)
+    monkeypatch.setattr("browserbase.AsyncBrowserbase", FakeAsyncBrowserbase)
 
     search = await browserbase_services.search_browserbase(
         _BrowserbaseSearchOptions(

@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from browserbase import AsyncBrowserbase
-
 from .client_models import (
     BrowserbaseFetchResult,
     BrowserbaseSearchResult,
@@ -12,6 +10,8 @@ from .client_models import (
 
 
 async def search_browserbase(options: _BrowserbaseSearchOptions) -> BrowserbaseSearchResult:
+    from browserbase import AsyncBrowserbase
+
     async with AsyncBrowserbase(api_key=options.api_key, base_url=options.base_url) as client:
         response = await client.search.web(
             query=options.query,
@@ -38,6 +38,8 @@ async def search_browserbase(options: _BrowserbaseSearchOptions) -> BrowserbaseS
 
 
 async def fetch_browserbase(options: _BrowserbaseFetchOptions) -> BrowserbaseFetchResult:
+    from browserbase import AsyncBrowserbase
+
     request = options.model_dump(
         exclude={"api_key", "base_url"},
         exclude_none=True,
