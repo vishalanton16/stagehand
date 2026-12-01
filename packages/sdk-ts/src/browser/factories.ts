@@ -20,14 +20,8 @@ import {
   type StagehandBrowserProvider,
 } from "./index.js";
 import { CDPClient, CDPConnectionClosedError, type CDPClientOptions } from "../cdpClient.js";
-import {
-  createBrowserbaseSessionClient,
-  type BrowserbaseSessionClientFactory,
-} from "./browserbaseSession.js";
-import {
-  createBrowserbaseServicesClient,
-  type BrowserbaseServicesClient,
-} from "./browserbaseServices.js";
+import type { BrowserbaseSessionClientFactory } from "./browserbaseSession.js";
+import type { BrowserbaseServicesClient } from "./browserbaseServices.js";
 import { launchLocalBrowser, type LocalBrowserLauncher } from "./localBrowser.js";
 import { STAGEHAND_EXTENSION_DIRECTORY_PATH } from "../extensionAssets.js";
 import { abortable } from "../abort.js";
@@ -65,10 +59,19 @@ function createBrowserFactories(dependencies: BrowserFactoryDependencies = {}): 
   browserbase: BrowserbaseBrowser;
 } {
   const launchLocal = dependencies.launchLocalBrowser ?? launchLocalBrowser;
-  const createBrowserbase =
-    dependencies.createBrowserbaseSessionClient ?? createBrowserbaseSessionClient;
-  const createBrowserbaseServices =
-    dependencies.createBrowserbaseServicesClient ?? createBrowserbaseServicesClient;
+  async function createBrowserbase(...args: Parameters<BrowserbaseSessionClientFactory>) {
+    const createClient =
+      dependencies.createBrowserbaseSessionClient ??
+      (await import("./browserbaseSession.js")).createBrowserbaseSessionClient;
+    return createClient(...args);
+  }
+
+  async function createBrowserbaseServices(apiKey: string, baseUrl: string) {
+    const createClient =
+      dependencies.createBrowserbaseServicesClient ??
+      (await import("./browserbaseServices.js")).createBrowserbaseServicesClient;
+    return createClient(apiKey, baseUrl);
+  }
   const connectCdp = dependencies.connectCdp ?? ((options) => CDPClient.connect(options));
 
   return {
@@ -148,9 +151,9 @@ function createBrowserFactories(dependencies: BrowserFactoryDependencies = {}): 
         const { apiKey, baseUrl, clientOptions, ...sessionOptions } =
           BrowserbaseLaunchOptionsSchema.parse(input);
         return await withStagehandInitDeadline(async (signal) => {
-          const sessionPromise = createBrowserbase(apiKey, baseUrl, clientOptions).createSession(
-            sessionOptions,
-          );
+          const client = await createBrowserbase(apiKey, baseUrl, clientOptions);
+          signal.throwIfAborted();
+          const sessionPromise = client.createSession(sessionOptions);
           let session: Awaited<typeof sessionPromise>;
           try {
             session = await abortable(sessionPromise, signal);
@@ -187,12 +190,17 @@ function createBrowserFactories(dependencies: BrowserFactoryDependencies = {}): 
 
       async connect(input) {
         const options = BrowserbaseConnectOptionsSchema.parse(input);
-        const client = createBrowserbase(options.apiKey, options.baseUrl, options.clientOptions);
-        if (!client.connectSession) {
-          throw new Error("Browserbase session connection is not supported by this client");
-        }
         return await withStagehandInitDeadline(async (signal) => {
-          const session = await abortable(client.connectSession!(options.sessionId), signal);
+          const client = await createBrowserbase(
+            options.apiKey,
+            options.baseUrl,
+            options.clientOptions,
+          );
+          signal.throwIfAborted();
+          if (!client.connectSession) {
+            throw new Error("Browserbase session connection is not supported by this client");
+          }
+          const session = await abortable(client.connectSession(options.sessionId), signal);
           const source: BrowserConnectionSource = {
             cdpUrl: session.cdpUrl,
             keepAlive: true,
@@ -218,12 +226,14 @@ function createBrowserFactories(dependencies: BrowserFactoryDependencies = {}): 
 
       async search(input) {
         const { apiKey, baseUrl, ...params } = BrowserbaseSearchOptionsSchema.parse(input);
-        return await createBrowserbaseServices(apiKey, baseUrl).search(params);
+        const client = await createBrowserbaseServices(apiKey, baseUrl);
+        return await client.search(params);
       },
 
       async fetch(input) {
         const { apiKey, baseUrl, ...params } = BrowserbaseFetchOptionsSchema.parse(input);
-        return await createBrowserbaseServices(apiKey, baseUrl).fetch(params);
+        const client = await createBrowserbaseServices(apiKey, baseUrl);
+        return await client.fetch(params);
       },
     },
   };

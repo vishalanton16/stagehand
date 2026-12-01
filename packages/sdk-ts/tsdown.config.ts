@@ -14,8 +14,11 @@ export default defineConfig({
   },
   sourcemap: true,
   outDir: "dist",
+  // Prefer the ESM entry so the bundle includes only the W3C trace propagator and its helpers.
+  inputOptions: { resolve: { mainFields: ["module", "main"] } },
   deps: {
     onlyBundle: [
+      "@opentelemetry/core",
       "camelcase",
       "camelcase-keys",
       "change-case",
@@ -25,6 +28,10 @@ export default defineConfig({
     ],
   },
   copy: [
+    {
+      from: "node_modules/@opentelemetry/core/LICENSE",
+      to: "dist/licenses/opentelemetry-core",
+    },
     {
       from: "../extension/artifacts/stagehand-extension.zip",
       to: "dist/assets",

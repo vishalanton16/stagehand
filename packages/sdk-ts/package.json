@@ -53,12 +53,12 @@
   "dependencies": {
     "@browserbasehq/sdk": "catalog:",
     "@opentelemetry/api": "catalog:",
-    "@opentelemetry/core": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@browserbasehq/stagehand-browser-api": "workspace:*",
     "@browserbasehq/stagehand-protocol": "workspace:*",
+    "@opentelemetry/core": "catalog:",
     "@types/node": "catalog:",
     "publint": "catalog:",
     "tsdown": "catalog:",

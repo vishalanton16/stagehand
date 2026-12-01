@@ -1429,9 +1429,6 @@ importers:
       '@opentelemetry/api':
         specifier: 'catalog:'
         version: 1.9.1
-      '@opentelemetry/core':
-        specifier: 'catalog:'
-        version: 2.9.0(@opentelemetry/api@1.9.1)
       zod:
         specifier: 'catalog:'
         version: 4.6.6
@@ -1442,6 +1439,9 @@ importers:
       '@browserbasehq/stagehand-protocol':
         specifier: workspace:*
         version: link:../protocol
+      '@opentelemetry/core':
+        specifier: 'catalog:'
+        version: 2.9.0(@opentelemetry/api@1.9.1)
       '@types/node':
         specifier: 'catalog:'
         version: 24.13.2
