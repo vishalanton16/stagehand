@@ -151,7 +151,7 @@ async function handleLine(
 
     if (request.type === "status") {
       await writeResponse(socket, {
-        data: await manager.status(),
+        data: request.targetOnly ? { target: manager.target } : await manager.status(),
         id: request.id,
         type: "success",
       });

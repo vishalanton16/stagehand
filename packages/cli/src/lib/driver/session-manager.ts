@@ -78,7 +78,7 @@ export class DriverSessionManager {
 
   constructor(
     private readonly session: string,
-    private readonly target: ConnectionTarget,
+    readonly target: ConnectionTarget,
   ) {
     this.network = new NetworkCapture(session);
   }

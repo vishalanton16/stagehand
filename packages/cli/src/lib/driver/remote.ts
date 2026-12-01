@@ -1,5 +1,3 @@
-import Browserbase from "@browserbasehq/sdk";
-import { browserbase } from "@browserbasehq/stagehand";
 import { StatusCodes } from "http-status-codes";
 
 import { getCliVersion, resolveInstallId, toMetadataValue } from "../identity.js";
@@ -79,6 +77,7 @@ export async function launchRemoteBrowser(
   forwardedEnv?: ForwardedEnv,
 ): Promise<RemoteBrowserLaunch> {
   const { apiKey, browser: sessionOptions } = await remoteStagehandOptions(target, forwardedEnv);
+  const { browserbase } = await import("@browserbasehq/stagehand");
   let browser;
   try {
     browser = await browserbase.launch({ apiKey, ...sessionOptions });
@@ -109,8 +108,11 @@ export async function remoteBrowserbaseIdentity(
   if (!apiKey) return identity;
 
   try {
-    const client = browserbase ?? new Browserbase({ apiKey });
-    const { debuggerUrl } = await client.sessions.debug(normalizedSessionId);
+    if (!browserbase) {
+      const { default: Browserbase } = await import("@browserbasehq/sdk");
+      browserbase = new Browserbase({ apiKey });
+    }
+    const { debuggerUrl } = await browserbase.sessions.debug(normalizedSessionId);
     if (debuggerUrl) {
       identity.browserbaseDebugUrl = debuggerUrl;
     }

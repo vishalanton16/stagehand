@@ -80,7 +80,7 @@ export async function resolveDriverSession(
   const hasExplicitTarget = hasExplicitDriverTarget(flags);
   const requestedTarget =
     hasExplicitTarget && !hasModeOnlyFlag(flags) ? await resolveConnectionTarget(flags) : undefined;
-  const status = await getDriverStatus(session);
+  const status = await getDriverStatus(session, { targetOnly: true });
   if (status) {
     if (requestedTarget) {
       assertCompatibleTarget(session, status, requestedTarget);

@@ -749,12 +749,13 @@ describe("driver foundation", () => {
     }
   });
 
-  it("closes the daemon server after a stop request", async () => {
+  it("serves target-only and full status requests before stopping", async () => {
     const daemonDir = await mkdtemp(join(tmpdir(), "browse-driver-test-"));
     cleanupPaths.push(daemonDir);
     const previousDaemonDir = process.env.BROWSE_DAEMON_DIR;
     process.env.BROWSE_DAEMON_DIR = daemonDir;
     const session = "stop-server";
+    const fullStatus = vi.spyOn(DriverSessionManager.prototype, "status");
 
     try {
       const runPromise = runDriverDaemon({
@@ -766,6 +767,16 @@ describe("driver foundation", () => {
         expect(await fileMode(daemonDir)).toBe(0o700);
         expect(await fileMode(getPidPath(session))).toBe(0o600);
       }
+
+      await expect(getDriverStatus(session, { targetOnly: true })).resolves.toEqual({
+        target: { headless: true, kind: "managed-local" },
+      });
+      expect(fullStatus).not.toHaveBeenCalled();
+      await expect(getDriverStatus(session)).resolves.toMatchObject({
+        initialized: false,
+        pages: [],
+        session,
+      });
 
       const response = await sendSocketRequest(getSocketPath(session), {
         id: "stop-test",
@@ -780,6 +791,7 @@ describe("driver foundation", () => {
         Promise.race([runPromise, rejectAfter(1_000, "Daemon server did not close.")]),
       ).resolves.toBe(undefined);
     } finally {
+      fullStatus.mockRestore();
       restoreEnv("BROWSE_DAEMON_DIR", previousDaemonDir);
     }
   });

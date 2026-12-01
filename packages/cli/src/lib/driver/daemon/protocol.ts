@@ -22,6 +22,8 @@ export const CommandRequestSchema = RequestBaseSchema.extend({
 
 export const StatusRequestSchema = RequestBaseSchema.extend({
   type: z.literal("status"),
+  // Older daemons ignore this field and return the target in their full status.
+  targetOnly: z.literal(true).optional(),
 });
 
 export const StopRequestSchema = RequestBaseSchema.extend({

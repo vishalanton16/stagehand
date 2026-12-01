@@ -155,6 +155,7 @@ describe("driver session selection", () => {
       },
     );
     expect(requests.map((request) => request.type)).toEqual(["status", "command"]);
+    expect(requests[0]).toMatchObject({ targetOnly: true });
     expect(requests[1]).toMatchObject({ command: "snapshot", params: { full: true } });
     expect(childProcess.spawn).not.toHaveBeenCalled();
   });

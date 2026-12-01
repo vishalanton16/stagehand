@@ -35,7 +35,7 @@ const MAX_NODE_TIMER_DELAY_MS = 2_147_483_647;
 
 export async function ensureDriverDaemon({ session, target }: EnsureDaemonOptions): Promise<void> {
   await ensureRuntimeDir();
-  const existing = await tryDriverStatus(session);
+  const existing = await getDriverStatus(session, { targetOnly: true });
   if (existing) {
     assertCompatibleTarget(session, existing, target);
     return;
@@ -49,7 +49,7 @@ export async function ensureDriverDaemon({ session, target }: EnsureDaemonOption
   }
 
   try {
-    const afterLock = await tryDriverStatus(session);
+    const afterLock = await getDriverStatus(session, { targetOnly: true });
     if (afterLock) {
       assertCompatibleTarget(session, afterLock, target);
       return;
@@ -96,15 +96,11 @@ export async function runDriverCommandViaDaemon(
   });
 }
 
-export async function getDriverStatus(session: string): Promise<DriverStatus | null> {
-  return tryDriverStatus(session);
-}
-
 export async function stopDriverDaemon(
   session: string,
   force = false,
 ): Promise<{ stopped: boolean }> {
-  const status = await tryDriverStatus(session);
+  const status = await getDriverStatus(session);
   if (!status) {
     if (force) {
       await cleanupDaemonFiles(session);
@@ -135,25 +131,34 @@ export async function stopDriverDaemon(
 
 export function assertCompatibleTarget(
   session: string,
-  status: DriverStatus,
+  status: Pick<DriverStatus, "target">,
   target: ConnectionTarget,
 ): void {
   if (targetsCompatible(status.target, target)) return;
   fail(
-    `Session "${session}" is already running in ${status.mode} mode. Run browse stop --session ${session} before changing modes.`,
+    `Session "${session}" is already running in ${status.target.kind} mode. Run browse stop --session ${session} before changing modes.`,
     1,
     { resultCode: "session_mode_conflict" },
   );
 }
 
-async function tryDriverStatus(session: string): Promise<DriverStatus | null> {
+export function getDriverStatus(session: string): Promise<DriverStatus | null>;
+export function getDriverStatus(
+  session: string,
+  options: { targetOnly: true },
+): Promise<Pick<DriverStatus, "target"> | null>;
+export async function getDriverStatus(
+  session: string,
+  options?: { targetOnly: true },
+): Promise<Pick<DriverStatus, "target"> | null> {
   if (!(await isSocketConnectable(getSocketPath(session), 500))) {
     await cleanupStaleDaemonFiles(session);
     return null;
   }
 
   try {
-    return await sendDriverRequest<DriverStatus>(session, {
+    return await sendDriverRequest<Pick<DriverStatus, "target">>(session, {
+      ...options,
       id: requestId(),
       type: "status",
     });
@@ -318,7 +323,7 @@ async function cleanupStoppedDaemonFiles(session: string): Promise<void> {
   const locked = await acquireLock(session);
   if (!locked) return;
   try {
-    const status = await tryDriverStatus(session);
+    const status = await getDriverStatus(session);
     if (status?.session === session) return;
     await cleanupDaemonFiles(session, { includeLock: false });
   } finally {
