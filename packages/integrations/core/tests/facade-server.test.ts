@@ -92,10 +92,15 @@ describe("built Stagehand facade stdio server", () => {
 });
 
 describe("built Stagehand facade stdio server with --surface=legacy", () => {
-  it("lists the legacy run description", async () => {
+  it("lists the legacy run description without loading the browser SDK", async () => {
     const transport = new StdioClientTransport({
       command: process.execPath,
-      args: [entrypoint, "--surface=legacy"],
+      args: [
+        "--import",
+        new URL("./fixtures/reject-browser-sdk.mjs", import.meta.url).href,
+        entrypoint,
+        "--surface=legacy",
+      ],
       env: { PATH: process.env.PATH ?? "", STAGEHAND_BROWSER: "invalid" },
       stderr: "pipe",
     });

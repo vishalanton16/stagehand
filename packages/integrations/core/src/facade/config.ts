@@ -5,10 +5,9 @@ import {
   type StagehandClientCreateConfig,
 } from "@browserbasehq/stagehand";
 import { type FacadeEnv, RUN_OPTIONS } from "./contract.js";
+import { StagehandFacadeConfigError } from "./config-error.js";
 
-export class StagehandFacadeConfigError extends Error {
-  override readonly name = "StagehandFacadeConfigError";
-}
+export { StagehandFacadeConfigError };
 
 /** Browserbase's project default is 15 minutes, shorter than most agent tasks. */
 export const DEFAULT_BROWSERBASE_SESSION_TIMEOUT_SECONDS = 3600;

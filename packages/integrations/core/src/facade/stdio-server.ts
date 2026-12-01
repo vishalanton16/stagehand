@@ -1,17 +1,11 @@
 #!/usr/bin/env node
 
-import {
-  browserbase,
-  localBrowser,
-  Stagehand,
-  type StagehandBrowser,
-} from "@browserbasehq/stagehand";
+import type { Stagehand, StagehandBrowser } from "@browserbasehq/stagehand";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import { closeCodeModeStdio } from "../codemode/stdio-lifecycle.js";
 import { sanitizeErrorMessage } from "../harness/redact.js";
-import { stagehandFacadeConfigFromEnv } from "./config.js";
 import {
   CodeModeRunInputSchema,
   facadeSurfaceFromArgs,
@@ -27,7 +21,7 @@ import {
   captureScreenshotWithinBase64Budget,
   screenshotBase64BudgetFromArgs,
 } from "./screenshot-transport.js";
-import { StagehandFacadeTools } from "./tools.js";
+import type { StagehandFacadeTools } from "./tools.js";
 import { createFacadeLogger } from "./logging.js";
 import { transportSafeText } from "./output.js";
 
@@ -141,6 +135,15 @@ async function ensureResources(): Promise<FacadeResources> {
 }
 
 async function createResources(): Promise<FacadeResources> {
+  const [
+    { browserbase, localBrowser, Stagehand },
+    { stagehandFacadeConfigFromEnv },
+    { StagehandFacadeTools },
+  ] = await Promise.all([
+    import("@browserbasehq/stagehand"),
+    import("./config.js"),
+    import("./tools.js"),
+  ]);
   const config = stagehandFacadeConfigFromEnv();
   const launchedAt = Date.now();
   const browser =

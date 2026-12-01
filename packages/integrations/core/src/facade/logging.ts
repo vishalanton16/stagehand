@@ -1,6 +1,6 @@
 import { closeSync, constants, openSync, writeSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { StagehandFacadeConfigError } from "./config.js";
+import { StagehandFacadeConfigError } from "./config-error.js";
 import { sanitizeErrorMessage } from "../harness/redact.js";
 import type { FacadeEnv } from "./contract.js";
 
